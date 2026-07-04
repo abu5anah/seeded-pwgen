@@ -21,8 +21,12 @@ func run(args []string, out io.Writer) error {
 	seed := fs.Int64("seed", 0, "deterministic seed")
 	charset := fs.String("charset", DefaultCharset, "characters to draw from")
 	count := fs.Int("count", 1, "number of passwords (1-1000)")
+	serve := fs.String("serve", "", "HTTP listen address")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if *serve != "" {
+		return serveHTTP(*serve)
 	}
 	passwords, err := GenerateMany(*count, *length, *charset, *seed)
 	if err != nil {
