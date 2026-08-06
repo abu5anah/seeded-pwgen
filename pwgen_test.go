@@ -2,6 +2,9 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -86,5 +89,50 @@ func TestRunCLI(t *testing.T) {
 		if len([]rune(line)) != 8 {
 			t.Fatalf("password length = %d", len([]rune(line)))
 		}
+	}
+}
+
+func TestHandleGenerate(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/generate?length=10&seed=3&count=2", nil)
+	rec := httptest.NewRecorder()
+	handleGenerate(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d body = %s", rec.Code, rec.Body.String())
+	}
+	var resp generateResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.Passwords) != 2 {
+		t.Fatalf("count = %d", len(resp.Passwords))
+	}
+	if resp.Length != 10 || resp.Seed != 3 {
+		t.Fatalf("response = %+v", resp)
+	}
+	for _, p := range resp.Passwords {
+		if len([]rune(p)) != 10 {
+			t.Fatalf("length = %d", len([]rune(p)))
+		}
+	}
+}
+
+func TestHandleGenerateBadLength(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/generate?length=0", nil)
+	rec := httptest.NewRecorder()
+	handleGenerate(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d", rec.Code)
+	}
+}
+
+func TestHandleHealth(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	rec := httptest.NewRecorder()
+	handleHealth(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	if strings.TrimSpace(rec.Body.String()) != "ok" {
+		t.Fatalf("body = %q", rec.Body.String())
 	}
 }
